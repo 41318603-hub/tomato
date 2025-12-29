@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網頁版番茄鐘</title>
+    <style>
+        :root {
+            --bg-color: #FFF9E3; /* 淺黃色 */
+            --tomato-color: #FF6347; /* 橘紅色 */
+            --dark-brown: #5D4037; /* 深咖啡色 */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            transition: background-color 0.3s ease;
+        }
+
+        /* 背景閃爍動畫 */
+        @keyframes alert-bg {
+            0%, 100% { background-color: var(--bg-color); }
+            50% { background-color: var(--dark-brown); }
+        }
+
+        .alert-active {
+            animation: alert-bg 1s infinite;
+        }
+
+        /* 番茄鐘本體 */
+        .pomodoro-clock {
+            width: 500px;
+            height: 500px;
+            background-color: var(--tomato-color);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 10px solid #E5533D;
+        }
+
+        /* 番茄葉子裝飾 */
+        .leaf {
+            position: absolute;
+            top: -20px;
+            width: 60px;
+            height: 40px;
+            background-color: #4CAF50;
+            border-radius: 50% 50% 0 0;
+            z-index: 1;
+        }
+
+        /* 時間顯示 */
+        #timer-display {
+            font-size: 80px;
+            color: white;
+            font-weight: normal;
+            margin-bottom: 20px;
+            user-select: none;
+        }
+
+        /* 剩餘 3 分鐘閃爍與加粗 */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .warning-text {
+            font-weight: bold !important;
+            animation: blink 1s infinite;
+        }
+
+        /* 控制區域 */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            color: white;
+        }
+
+        input {
+            width: 50px;
+            padding: 5px;
+            border-radius: 5px;
+            border: none;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            background-color: white;
+            color: var(--tomato-color);
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+
+        button:hover {
+            background-color: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+    </style>
+</head>
+<body id="body-bg">
+
+    <div class="pomodoro-clock">
+        <div class="leaf"></div>
+        
+        <div id="timer-display">25:00</div>
+
+        <div class="controls">
+            <div class="input-group">
+                <input type="number" id="min-input" placeholder="分" min="0" max="99" value="25">
+                <span>:</span>
+                <input type="number" id="sec-input" placeholder="秒" min="0" max="59" value="00">
+            </div>
+
+            <div class="button-group">
+                <button onclick="startTimer()">開始</button>
+                <button onclick="resetTimer()">清除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let countdown;
+        let timeLeft;
+        const display = document.getElementById('timer-display');
+        const body = document.getElementById('body-bg');
+        const minInput = document.getElementById('min-input');
+        const secInput = document.getElementById('sec-input');
+
+        function startTimer() {
+            // 清除之前的計時器
+            clearInterval(countdown);
+            body.classList.remove('alert-active');
+            display.classList.remove('warning-text');
+
+            // 取得設定值
+            const minutes = parseInt(minInput.value) || 0;
+            const seconds = parseInt(secInput.value) || 0;
+            
+            // 計算總秒數，限制最大 99:59
+            timeLeft = Math.min((minutes * 60) + seconds, 5999);
+
+            if (timeLeft <= 0) return;
+
+            updateDisplay(timeLeft);
+
+            countdown = setInterval(() => {
+                timeLeft--;
+                updateDisplay(timeLeft);
+
+                // 剩餘 3 分鐘 (180 秒) 的視覺效果
+                if (timeLeft <= 180 && timeLeft > 0) {
+                    display.classList.add('warning-text');
+                } else {
+                    display.classList.remove('warning-text');
+                }
+
+                // 計時結束
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    display.classList.remove('warning-text');
+                    body.classList.add('alert-active'); // 背景交互顯示
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            timeLeft = 0;
+            updateDisplay(0);
+            body.classList.remove('alert-active');
+            display.classList.remove('warning-text');
+            minInput.value = "25";
+            secInput.value = "00";
+        }
+
+        function updateDisplay(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            const displayStr = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            display.textContent = displayStr;
+        }
+    </script>
+</body>
+</html>
